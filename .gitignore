@@ -1,0 +1,34 @@
+# Build outputs
+bin/
+obj/
+[Bb]uild/
+[Dd]ebug/
+[Rr]elease/
+artifacts/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Rider / VS Code
+.idea/
+.vscode/
+
+# NuGet
+*.nupkg
+*.snupkg
+
+# Logs and temporary recordings
+*.log
+*.tmp
+Recordings/
+*.mkv
+*.mp4
+*.mov
+
+# OS
+Thumbs.db
+.DS_Store
