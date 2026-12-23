@@ -6,45 +6,58 @@ Viche Studio es un proyecto independiente inspirado en los flujos de trabajo de 
 
 ## Objetivo
 
-Crear una aplicación de escritorio para Windows que permita grabar pantalla, ventanas y juegos, con control de calidad, FPS, formato y codificador.
+Aplicación de escritorio para Windows que permita grabar pantalla, ventanas y juegos, con control de calidad, FPS, formato y codificador.
 
 ## Tecnologías
 
-- C# y WPF
-- .NET 10
-- FFmpeg para captura, codificación y muxing
-- Windows Graphics Capture como backend de captura previsto
-- AMD AMF como primera ruta de codificación por hardware
-- Compatibilidad futura con NVIDIA NVENC, Intel Quick Sync y x264
+- C# y WPF sobre .NET 10.
+- FFmpeg integrado como proceso independiente.
+- Captura de pantalla mediante gdigrab (primera implementación).
+- AMD AMF como primera ruta de codificación por hardware.
+- NAudio para enumeración y futura captura de audio.
 
-## Estado del proyecto
+## Estado
 
-**Fase inicial:** estructura de la aplicación e interfaz principal.
-
-### Hoja de ruta
-
-1. Interfaz principal y configuración base.
-2. Selección de monitor y fuente de captura.
-3. Grabación funcional con FFmpeg y AMD AMF.
-4. Pausar, reanudar y detener grabaciones.
-5. Mezclador de audio del sistema y micrófono.
-6. Perfiles de calidad, formatos y codificadores.
-7. Estadísticas, escenas y fuentes múltiples.
-
-## Requisitos de desarrollo
-
-- Windows 10/11
-- Visual Studio 2022 o .NET 10 SDK
-- FFmpeg (se integrará/configurará durante las siguientes etapas)
+- [x] Interfaz principal.
+- [x] Detección y selección de monitores.
+- [x] Vista previa de monitor.
+- [x] Descarga automática de FFmpeg LGPL durante la compilación.
+- [x] Preparación de FFmpeg dentro de la carpeta de publicación.
+- [x] Grabación de pantalla con selección de resolución, FPS, formato y encoder.
+- [x] Pausar, reanudar y detener.
+- [ ] Captura y mezcla de audio del sistema y micrófono.
+- [ ] Captura moderna mediante Windows Graphics Capture.
+- [ ] Detección automática de encoders disponibles y perfiles de calidad.
+- [ ] Escenas y fuentes múltiples.
 
 ## Compilar
 
-Desde la carpeta del proyecto:
+Requisitos de desarrollo: Windows 10/11 y .NET 10 SDK.
+
+Desde la raíz del repositorio:
 
 ```powershell
-dotnet build VicheStudio.sln -c Release
+dotnet build .\VicheStudio.sln -c Release
 ```
 
-## Licencia
+En la primera compilación, el proyecto descarga FFmpeg LGPL para Windows x64 automáticamente. No hace falta instalar FFmpeg ni agregarlo al PATH.
+
+Para generar una publicación autocontenida:
+
+```powershell
+dotnet publish .\src\VicheStudio\VicheStudio.csproj -c Release -r win-x64 --self-contained true
+```
+
+La carpeta de publicación incluye la aplicación .NET y FFmpeg en el subdirectorio `ffmpeg`.
+
+## FFmpeg y licencias
+
+La compilación utiliza un paquete LGPL de FFmpeg-Builds. FFmpeg es un proyecto de terceros y no forma parte del código fuente de Viche Studio. Se conservan los avisos y archivos de licencia disponibles en el paquete descargado. Antes de distribuir versiones públicas, se debe publicar también la información de versión, avisos y fuentes correspondientes al build exacto utilizado.
+
+## Limitaciones actuales
+
+La primera ruta de grabación usa captura GDI/ gdigrab y graba vídeo sin audio. El mezclador ya detecta dispositivos, pero la captura de audio todavía está pendiente. La selección de encoder se ofrece en la interfaz; el equipo debe disponer del encoder y controlador correspondiente.
+
+## Licencia de Viche Studio
 
 Licencia pendiente de definir.
