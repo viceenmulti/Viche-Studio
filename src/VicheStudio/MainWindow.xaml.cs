@@ -260,9 +260,9 @@ public partial class MainWindow : Window
             _recordingProcess.ErrorDataReceived += (_, ev) =>
             {
                 if (!string.IsNullOrWhiteSpace(ev.Data))
-                    Dispatcher.BeginInvoke(() => EngineStatusText.Text = ev.Data);
+                    Dispatcher.InvokeAsync(() => EngineStatusText.Text = ev.Data);
             };
-            _recordingProcess.Exited += (_, _) => Dispatcher.BeginInvoke(OnRecordingExited);
+            _recordingProcess.Exited += (_, _) => Dispatcher.InvokeAsync(OnRecordingExited);
             if (!_recordingProcess.Start()) throw new InvalidOperationException("No se pudo iniciar FFmpeg.");
             _recordingProcess.BeginErrorReadLine();
 
