@@ -56,12 +56,13 @@
                 <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="150"/></Grid.RowDefinitions>
                 <Border Background="#08090C" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="10" Padding="18">
                     <Grid>
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Image x:Name="PreviewImage" Stretch="Uniform" Visibility="Collapsed"/>
+                        <StackPanel x:Name="PreviewPlaceholder" HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Border Width="64" Height="64" CornerRadius="18" Background="#20242D" HorizontalAlignment="Center">
                                 <TextBlock Text="▣" FontSize="30" Foreground="#A99BFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <TextBlock Text="Vista previa" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,5"/>
-                            <TextBlock Text="La vista previa en vivo se conecta en la próxima etapa." FontSize="12" Foreground="{StaticResource MutedText}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Elegí un monitor en «Añadir fuente» para ver la captura." FontSize="12" Foreground="{StaticResource MutedText}" HorizontalAlignment="Center"/>
                         </StackPanel>
                         <Border VerticalAlignment="Bottom" HorizontalAlignment="Left" Background="#191D24" CornerRadius="5" Padding="8,4">
                             <TextBlock x:Name="PreviewStatusText" Text="FUENTE SIN CAPTURAR" FontSize="10" Foreground="{StaticResource MutedText}"/>
