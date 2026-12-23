@@ -9,10 +9,25 @@
     <RootNamespace>VicheStudio</RootNamespace>
     <AssemblyName>VicheStudio</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>false</PublishSingleFile>
+    <FfmpegDirectory>$(MSBuildProjectDirectory)\Assets\FFmpeg\win-x64</FfmpegDirectory>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="NAudio" Version="2.2.1" />
+    <Content Include="$(FfmpegDirectory)\**\*">
+      <Link>ffmpeg\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
   </ItemGroup>
+
+  <Target Name="EnsureBundledFfmpeg" BeforeTargets="PrepareForBuild"
+          Condition="!Exists('$(FfmpegDirectory)\ffmpeg.exe')">
+    <Message Importance="high" Text="Viche Studio: preparando FFmpeg integrado..." />
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\tools\Download-Ffmpeg.ps1&quot; -Destination &quot;$(FfmpegDirectory)&quot;" />
+  </Target>
 
 </Project>
