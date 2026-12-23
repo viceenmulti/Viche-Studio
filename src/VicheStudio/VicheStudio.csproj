@@ -28,6 +28,13 @@
           Condition="!Exists('$(FfmpegDirectory)\ffmpeg.exe')">
     <Message Importance="high" Text="Viche Studio: preparando FFmpeg integrado..." />
     <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\tools\Download-Ffmpeg.ps1&quot; -Destination &quot;$(FfmpegDirectory)&quot;" />
+    <ItemGroup>
+      <Content Include="$(FfmpegDirectory)\**\*">
+        <Link>ffmpeg\%(RecursiveDir)%(Filename)%(Extension)</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </Content>
+    </ItemGroup>
   </Target>
 
 </Project>
