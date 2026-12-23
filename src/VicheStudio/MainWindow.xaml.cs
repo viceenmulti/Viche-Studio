@@ -251,7 +251,7 @@ public partial class MainWindow : Window
             args = args.Concat(new[] { "-b:v", "12M" }).ToArray();
         }
         if (format == "mp4") args = args.Concat(new[] { "-movflags", "+faststart" }).ToArray();
-        args = args.Concat(new[] { _outputPath }).ToArray();
+        args = args.Concat(new[] { _outputPath! }).ToArray();
         foreach (var arg in args) startInfo.ArgumentList.Add(arg);
 
         try
@@ -357,6 +357,7 @@ public partial class MainWindow : Window
 
     private void OnRecordingExited()
     {
+        if (_recordingProcess is null) return;
         if (!Dispatcher.CheckAccess())
         {
             Dispatcher.BeginInvoke(OnRecordingExited);
