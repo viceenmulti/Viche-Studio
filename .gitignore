@@ -32,3 +32,6 @@ Recordings/
 # OS
 Thumbs.db
 .DS_Store
+
+# Downloaded third-party runtime binaries (restored automatically during build)
+src/VicheStudio/Assets/FFmpeg/
