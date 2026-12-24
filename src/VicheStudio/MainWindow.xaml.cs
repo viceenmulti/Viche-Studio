@@ -181,7 +181,11 @@ public partial class MainWindow : Window
 
     private async void RecordButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_recordingProcess is { HasExited: false })\n        {\n            StopButton_Click(sender, e);\n            return;\n        }
+        if (_recordingProcess is { HasExited: false })
+        {
+            StopButton_Click(sender, e);
+            return;
+        }
         if (_selectedMonitor is not Rect monitor)
         {
             MessageBox.Show("Primero agregá un monitor desde «Añadir fuente».", "Viche Studio",
@@ -273,7 +277,14 @@ public partial class MainWindow : Window
             {
                 _audioCapture = new AudioCaptureSession(_audioTempDirectory!, Path.GetFileNameWithoutExtension(_outputPath),
                     systemDeviceId, microphoneDeviceId);
-                _audioCapture.LevelChanged += (isMicrophone, level) => Dispatcher.BeginInvoke(() =>\n                {\n                    var meter = isMicrophone ? MicrophoneLevel : SystemAudioLevel;\n                    var meterText = isMicrophone ? MicrophoneLevelText : SystemAudioLevelText;\n                    meter.Value = Math.Clamp(level * 100.0, 0, 100);\n                    meterText.Text = level > 0.001 ? $"{meter.Value:0}%" : "—";\n                });\n                _audioCapture.Start();
+                _audioCapture.LevelChanged += (isMicrophone, level) => Dispatcher.BeginInvoke(() =>
+                {
+                    var meter = isMicrophone ? MicrophoneLevel : SystemAudioLevel;
+                    var meterText = isMicrophone ? MicrophoneLevelText : SystemAudioLevelText;
+                    meter.Value = Math.Clamp(level * 100.0, 0, 100);
+                    meterText.Text = level > 0.001 ? $"{meter.Value:0}%" : "—";
+                });
+                _audioCapture.Start();
             }
 
             _recordingProcess = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
@@ -292,9 +303,11 @@ public partial class MainWindow : Window
             _recordingStarted = DateTime.Now;
             _previewTimer.Stop();
             _recordingTimer.Start();
-            RecordButton.IsEnabled = false;
+            RecordButton.IsEnabled = true;
+            RecordButton.Content = "■  Detener";
+            RecordButton.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(190, 42, 54));
+            RecordButton.BorderBrush = RecordButton.Background;
             PauseButton.IsEnabled = true;
-            StopButton.IsEnabled = true;
             PauseButton.Content = "Ⅱ  Pausar";
             StatusText.Text = "Grabando";
             PreviewStatusText.Text = "GRABANDO";
@@ -310,7 +323,8 @@ public partial class MainWindow : Window
                 await _audioCapture.DisposeAsync();
                 _audioCapture = null;
             }
-            MessageBox.Show("No se pudo iniciar la grabación:\n" + ex.Message, "Viche Studio",
+            MessageBox.Show("No se pudo iniciar la grabación:
+" + ex.Message, "Viche Studio",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
         await Task.CompletedTask;
@@ -395,7 +409,6 @@ public partial class MainWindow : Window
         _isPaused = false;
         RecordButton.IsEnabled = true;
         PauseButton.IsEnabled = false;
-        StopButton.IsEnabled = false;
         PauseButton.Content = "Ⅱ  Pausar";
         StatusText.Text = "Grabación finalizada";
         PreviewStatusText.Text = "CAPTURA EN VIVO";
