@@ -197,7 +197,7 @@ public partial class MainWindow : Window
         {
             0 => (1280, 720), 2 => (2560, 1440), 3 => (3840, 2160), _ => (1920, 1080)
         };
-        var fps = FpsCombo.SelectedIndex switch { 0 => 30, 1 => 60, 2 => 90, _ => 120 };
+        var fps = FpsCombo.SelectedIndex switch { 0 => 30, 1 => 60, _ => 90 };
         var format = FormatCombo.SelectedIndex == 1 ? "mp4" : "mkv";
         var extension = format == "mp4" ? ".mp4" : ".mkv";
         var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "Viche Studio");
