@@ -26,6 +26,10 @@ public partial class MainWindow : Window
     private TimeSpan _pausedDuration;
     private DateTime? _pauseStarted;
     private string? _outputPath;
+    private string? _videoOnlyPath;
+    private string? _audioTempDirectory;
+    private AudioCaptureSession? _audioCapture;
+    private bool _finalizing;
 
     public MainWindow()
     {
@@ -215,6 +219,14 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog(this) != true) return;
         _outputPath = dialog.FileName;
 
+        var systemDeviceId = SystemAudioToggle.IsChecked == true && SystemAudioCombo.SelectedItem is AudioDeviceItem systemDevice
+            ? systemDevice.Id : null;
+        var microphoneDeviceId = MicrophoneToggle.IsChecked == true && MicrophoneCombo.SelectedItem is AudioDeviceItem microphoneDevice
+            ? microphoneDevice.Id : null;
+        var captureAudio = systemDeviceId is not null || microphoneDeviceId is not null;
+        _videoOnlyPath = captureAudio ? Path.Combine(folder, Path.GetFileNameWithoutExtension(_outputPath) + ".video-only.mkv") : _outputPath;
+        _audioTempDirectory = captureAudio ? Path.Combine(folder, ".viche-audio", Guid.NewGuid().ToString("N")) : null;
+
         var encoder = EncoderCombo.SelectedIndex switch
         {
             1 => "h264_nvenc", 2 => "h264_qsv", 3 => "libx264", _ => "h264_amf"
@@ -252,11 +264,18 @@ public partial class MainWindow : Window
             args = args.Concat(new[] { "-b:v", "12M" }).ToArray();
         }
         if (format == "mp4") args = args.Concat(new[] { "-movflags", "+faststart" }).ToArray();
-        args = args.Concat(new[] { _outputPath! }).ToArray();
+        args = args.Concat(new[] { _videoOnlyPath! }).ToArray();
         foreach (var arg in args) startInfo.ArgumentList.Add(arg);
 
         try
         {
+            if (captureAudio)
+            {
+                _audioCapture = new AudioCaptureSession(_audioTempDirectory!, Path.GetFileNameWithoutExtension(_outputPath),
+                    systemDeviceId, microphoneDeviceId);
+                _audioCapture.Start();
+            }
+
             _recordingProcess = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
             _recordingProcess.ErrorDataReceived += (_, ev) =>
             {
@@ -286,6 +305,11 @@ public partial class MainWindow : Window
         {
             _recordingProcess?.Dispose();
             _recordingProcess = null;
+            if (_audioCapture is not null)
+            {
+                await _audioCapture.DisposeAsync();
+                _audioCapture = null;
+            }
             MessageBox.Show("No se pudo iniciar la grabación:\n" + ex.Message, "Viche Studio",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
@@ -356,9 +380,10 @@ public partial class MainWindow : Window
         RecordingTimeText.Text = elapsed.ToString(@"hh\:mm\:ss");
     }
 
-    private void OnRecordingExited()
+    private async void OnRecordingExited()
     {
-        if (_recordingProcess is null) return;
+        if (_recordingProcess is null || _finalizing) return;
+        _finalizing = true;
         if (!Dispatcher.CheckAccess())
         {
             Dispatcher.BeginInvoke(OnRecordingExited);
@@ -374,10 +399,94 @@ public partial class MainWindow : Window
         PauseButton.Content = "Ⅱ  Pausar";
         StatusText.Text = "Grabación finalizada";
         PreviewStatusText.Text = "CAPTURA EN VIVO";
-        EngineStatusText.Text = process is not null && process.ExitCode == 0
-            ? $"Archivo guardado: {_outputPath}" : "FFmpeg terminó; revisá el archivo y el registro.";
+        var recordingSucceeded = process is not null && process.ExitCode == 0;
         process?.Dispose();
-        if (_selectedMonitor.HasValue) { _previewTimer.Start(); UpdatePreview(); }
+
+        try
+        {
+            if (_audioCapture is not null)
+            {
+                await _audioCapture.StopAsync();
+                var systemTrack = _audioCapture.SystemTrackPath;
+                var microphoneTrack = _audioCapture.MicrophoneTrackPath;
+                var captureError = _audioCapture.CaptureError;
+                await _audioCapture.DisposeAsync();
+                _audioCapture = null;
+
+                if (recordingSucceeded && (systemTrack is not null || microphoneTrack is not null))
+                {
+                    EngineStatusText.Text = "Mezclando audio con el video…";
+                    await MuxAudioIntoVideoAsync(systemTrack, microphoneTrack);
+                    EngineStatusText.Text = captureError is null
+                        ? $"Archivo guardado: {_outputPath}" : "Video guardado. Aviso de audio: " + captureError;
+                }
+                else if (captureError is not null)
+                    EngineStatusText.Text = "Error de captura de audio: " + captureError;
+            }
+            else
+            {
+                EngineStatusText.Text = recordingSucceeded
+                    ? $"Archivo guardado: {_outputPath}" : "FFmpeg terminó; revisá el archivo y el registro.";
+            }
+        }
+        catch (Exception ex)
+        {
+            EngineStatusText.Text = "Video guardado, pero no se pudo incorporar el audio: " + ex.Message;
+        }
+        finally
+        {
+            if (_videoOnlyPath is not null && _videoOnlyPath != _outputPath && File.Exists(_videoOnlyPath))
+                File.Delete(_videoOnlyPath);
+            if (_audioTempDirectory is not null && Directory.Exists(_audioTempDirectory))
+                Directory.Delete(_audioTempDirectory, true);
+            _videoOnlyPath = null;
+            _audioTempDirectory = null;
+            _finalizing = false;
+            if (_selectedMonitor.HasValue) { _previewTimer.Start(); UpdatePreview(); }
+        }
+    }
+
+    private async Task MuxAudioIntoVideoAsync(string? systemTrack, string? microphoneTrack)
+    {
+        var ffmpeg = GetFfmpegPath();
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = ffmpeg,
+            WorkingDirectory = Path.GetDirectoryName(ffmpeg)!,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardError = true
+        };
+        var args = new List<string> { "-hide_banner", "-loglevel", "error", "-y", "-i", _videoOnlyPath! };
+        if (systemTrack is not null) { args.AddRange(new[] { "-i", systemTrack }); }
+        if (microphoneTrack is not null) { args.AddRange(new[] { "-i", microphoneTrack }); }
+
+        var audioInputs = (systemTrack is not null ? 1 : 0) + (microphoneTrack is not null ? 1 : 0);
+        args.AddRange(new[] { "-map", "0:v:0" });
+        if (audioInputs == 1)
+        {
+            args.AddRange(new[] { "-map", "1:a:0" });
+        }
+        else
+        {
+            var systemIndex = systemTrack is not null ? 1 : -1;
+            var microphoneIndex = microphoneTrack is not null ? (systemTrack is not null ? 2 : 1) : -1;
+            var inputs = new List<string>();
+            if (systemIndex >= 0) inputs.Add($"[{systemIndex}:a:0]");
+            if (microphoneIndex >= 0) inputs.Add($"[{microphoneIndex}:a:0]");
+            args.AddRange(new[] { "-filter_complex", string.Join("", inputs) + $"amix=inputs={audioInputs}:duration=longest:dropout_transition=2[aout]", "-map", "[aout]" });
+        }
+        args.AddRange(new[] { "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", _outputPath! });
+        foreach (var arg in args) startInfo.ArgumentList.Add(arg);
+
+        using var process = new Process { StartInfo = startInfo };
+        process.Start();
+        var errorTask = process.StandardError.ReadToEndAsync();
+        await process.WaitForExitAsync();
+        var error = await errorTask;
+        if (process.ExitCode != 0)
+            throw new InvalidOperationException(string.IsNullOrWhiteSpace(error) ? "FFmpeg no pudo mezclar las pistas." : error.Trim());
+    }
     }
 
     private sealed record AudioDeviceItem(string Id, string Name)
