@@ -181,7 +181,7 @@ public partial class MainWindow : Window
 
     private async void RecordButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_recordingProcess is { HasExited: false }) return;
+        if (_recordingProcess is { HasExited: false })\n        {\n            StopButton_Click(sender, e);\n            return;\n        }
         if (_selectedMonitor is not Rect monitor)
         {
             MessageBox.Show("Primero agregá un monitor desde «Añadir fuente».", "Viche Studio",
@@ -219,7 +219,7 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog(this) != true) return;
         _outputPath = dialog.FileName;
 
-        var systemDeviceId = SystemAudioToggle.IsChecked == true && SystemAudioCombo.SelectedItem is AudioDeviceItem systemDevice
+        var systemDeviceId = SystemAudioCombo.SelectedItem is AudioDeviceItem systemDevice
             ? systemDevice.Id : null;
         var microphoneDeviceId = MicrophoneToggle.IsChecked == true && MicrophoneCombo.SelectedItem is AudioDeviceItem microphoneDevice
             ? microphoneDevice.Id : null;
@@ -273,7 +273,7 @@ public partial class MainWindow : Window
             {
                 _audioCapture = new AudioCaptureSession(_audioTempDirectory!, Path.GetFileNameWithoutExtension(_outputPath),
                     systemDeviceId, microphoneDeviceId);
-                _audioCapture.Start();
+                _audioCapture.LevelChanged += (isMicrophone, level) => Dispatcher.BeginInvoke(() =>\n                {\n                    var meter = isMicrophone ? MicrophoneLevel : SystemAudioLevel;\n                    var meterText = isMicrophone ? MicrophoneLevelText : SystemAudioLevelText;\n                    meter.Value = Math.Clamp(level * 100.0, 0, 100);\n                    meterText.Text = level > 0.001 ? $"{meter.Value:0}%" : "—";\n                });\n                _audioCapture.Start();
             }
 
             _recordingProcess = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
@@ -350,7 +350,7 @@ public partial class MainWindow : Window
     private async void StopButton_Click(object sender, RoutedEventArgs e)
     {
         if (_recordingProcess is not { HasExited: false } process) return;
-        StopButton.IsEnabled = false;
+
         try
         {
             if (_isPaused)
@@ -417,7 +417,7 @@ public partial class MainWindow : Window
                 if (recordingSucceeded && (systemTrack is not null || microphoneTrack is not null))
                 {
                     EngineStatusText.Text = "Mezclando audio con el video…";
-                    await MuxAudioIntoVideoAsync(systemTrack, microphoneTrack);
+                    await MuxAudioIntoVideoAsync(systemTrack, microphoneTrack, SystemVolumeSlider.Value / 100.0, MicrophoneVolumeSlider.Value / 100.0);
                     EngineStatusText.Text = captureError is null
                         ? $"Archivo guardado: {_outputPath}" : "Video guardado. Aviso de audio: " + captureError;
                 }
@@ -450,7 +450,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task MuxAudioIntoVideoAsync(string? systemTrack, string? microphoneTrack)
+    private async Task MuxAudioIntoVideoAsync(string? systemTrack, string? microphoneTrack, double systemVolume, double microphoneVolume)
     {
         var ffmpeg = GetFfmpegPath();
         var startInfo = new ProcessStartInfo
@@ -467,20 +467,20 @@ public partial class MainWindow : Window
 
         var audioInputs = (systemTrack is not null ? 1 : 0) + (microphoneTrack is not null ? 1 : 0);
         args.AddRange(new[] { "-map", "0:v:0" });
+        var systemIndex = systemTrack is not null ? 1 : -1;
+        var microphoneIndex = microphoneTrack is not null ? (systemTrack is not null ? 2 : 1) : -1;
+        var filters = new List<string>();
+        if (systemIndex >= 0) filters.Add($"[{systemIndex}:a:0]volume={systemVolume.ToString(CultureInfo.InvariantCulture)}[sys]");
+        if (microphoneIndex >= 0) filters.Add($"[{microphoneIndex}:a:0]volume={microphoneVolume.ToString(CultureInfo.InvariantCulture)}[mic]");
         if (audioInputs == 1)
         {
-            args.AddRange(new[] { "-map", "1:a:0" });
+            args.AddRange(new[] { "-filter_complex", filters[0], "-map", systemIndex >= 0 ? "[sys]" : "[mic]" });
         }
         else
         {
-            var systemIndex = systemTrack is not null ? 1 : -1;
-            var microphoneIndex = microphoneTrack is not null ? (systemTrack is not null ? 2 : 1) : -1;
-            var inputs = new List<string>();
-            if (systemIndex >= 0) inputs.Add($"[{systemIndex}:a:0]");
-            if (microphoneIndex >= 0) inputs.Add($"[{microphoneIndex}:a:0]");
-            args.AddRange(new[] { "-filter_complex", string.Join("", inputs) + $"amix=inputs={audioInputs}:duration=longest:dropout_transition=2[aout]", "-map", "[aout]" });
+            args.AddRange(new[] { "-filter_complex", string.Join(";", filters) + ";[sys][mic]amix=inputs=2:duration=longest:dropout_transition=2[aout]", "-map", "[aout]" });
         }
-        args.AddRange(new[] { "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", _outputPath! });
+        args.AddRange(new[] { "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", _outputPath! });
         foreach (var arg in args) startInfo.ArgumentList.Add(arg);
 
         using var process = new Process { StartInfo = startInfo };
