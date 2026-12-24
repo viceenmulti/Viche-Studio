@@ -1,34 +1,41 @@
 # Viche Studio
 
-Grabador de pantalla para Windows, ligero, potente y configurable, con codificación por hardware y objetivo de hasta 120 FPS.
+Grabador de pantalla para Windows, ligero y configurable, centrado en la grabación local y la codificación por hardware. La versión actual ofrece opciones de hasta **90 FPS**.
 
-Viche Studio es un proyecto independiente inspirado en los flujos de trabajo de OBS Studio, con una interfaz simplificada y centrada en la grabación local. No está afiliado a OBS Project.
+Viche Studio es un proyecto independiente con una interfaz simplificada inspirada en los flujos de trabajo de OBS Studio. No está afiliado a OBS Project.
 
 ## Objetivo
 
-Aplicación de escritorio para Windows que permita grabar pantalla, ventanas y juegos, con control de calidad, FPS, formato y codificador.
+Ofrecer una aplicación de escritorio para Windows que permita capturar la pantalla y controlar la resolución, los FPS, el formato y el codificador desde una interfaz sencilla.
 
 ## Tecnologías
 
 - C# y WPF sobre .NET 10.
 - FFmpeg integrado como proceso independiente.
-- Captura de pantalla mediante gdigrab (primera implementación).
+- Captura de pantalla mediante GDI/gdigrab (primera implementación).
 - AMD AMF como primera ruta de codificación por hardware.
-- NAudio para enumeración y futura captura de audio.
+- NAudio para detectar dispositivos de audio y preparar su futura captura.
 
-## Estado
+## Estado actual
 
 - [x] Interfaz principal.
 - [x] Detección y selección de monitores.
-- [x] Vista previa de monitor.
+- [x] Vista previa del monitor seleccionado.
 - [x] Descarga automática de FFmpeg LGPL durante la compilación.
-- [x] Preparación de FFmpeg dentro de la carpeta de publicación.
-- [x] Grabación de pantalla con selección de resolución, FPS, formato y encoder.
-- [x] Pausar, reanudar y detener.
-- [ ] Captura y mezcla de audio del sistema y micrófono.
-- [ ] Captura moderna mediante Windows Graphics Capture.
-- [ ] Detección automática de encoders disponibles y perfiles de calidad.
+- [x] Inclusión de FFmpeg en la carpeta de salida y publicación.
+- [x] Grabación de pantalla funcional.
+- [x] Selección de resolución: 720p, 1080p, 1440p y 4K.
+- [x] Selección de FPS: 30, 60 y 90.
+- [x] Selección de formato: MKV y MP4.
+- [x] Opciones de codificación: AMD AMF, NVIDIA NVENC, Intel Quick Sync y x264.
+- [x] Controles para pausar, reanudar y detener la grabación.
+- [x] Detección de micrófonos y dispositivos de salida de audio.
+- [ ] Captura y mezcla del audio del sistema y del micrófono.
+- [ ] Captura moderna mediante Windows Graphics Capture / Desktop Duplication.
+- [ ] Detección automática de encoders disponibles y selección segura según el hardware.
 - [ ] Escenas y fuentes múltiples.
+
+La grabación de vídeo ya fue compilada y probada correctamente. El límite actual de la interfaz es 90 FPS; el rendimiento efectivo depende del método de captura, la resolución, el encoder y el hardware.
 
 ## Compilar
 
@@ -56,7 +63,7 @@ La compilación utiliza un paquete LGPL de FFmpeg-Builds. FFmpeg es un proyecto 
 
 ## Limitaciones actuales
 
-La primera ruta de grabación usa captura GDI/ gdigrab y graba vídeo sin audio. El mezclador ya detecta dispositivos, pero la captura de audio todavía está pendiente. La selección de encoder se ofrece en la interfaz; el equipo debe disponer del encoder y controlador correspondiente.
+La primera implementación de captura utiliza GDI/gdigrab. El audio todavía no se graba: por ahora, la aplicación solamente detecta los dispositivos disponibles. Las opciones de codificador aparecen en la interfaz, pero su disponibilidad depende del build de FFmpeg y de los controladores instalados.
 
 ## Licencia de Viche Studio
 
