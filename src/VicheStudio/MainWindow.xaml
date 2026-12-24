@@ -6,6 +6,23 @@
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource AppBackground}"
         Foreground="#F4F5F7" FontFamily="Segoe UI">
+    <Window.Resources>
+        <Style TargetType="{x:Type ComboBoxItem}">
+            <Setter Property="Foreground" Value="#111318"/>
+            <Setter Property="Background" Value="#FFFFFF"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Style.Triggers>
+                <Trigger Property="IsHighlighted" Value="True">
+                    <Setter Property="Background" Value="#E7E3FF"/>
+                    <Setter Property="Foreground" Value="#111318"/>
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#D8D2FF"/>
+                    <Setter Property="Foreground" Value="#111318"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="58" />
@@ -98,8 +115,8 @@
                         <ComboBoxItem Content="1280 × 720"/><ComboBoxItem Content="1920 × 1080"/><ComboBoxItem Content="2560 × 1440"/><ComboBoxItem Content="3840 × 2160"/>
                     </ComboBox>
                     <TextBlock Text="Fotogramas por segundo" FontSize="11" Foreground="{StaticResource MutedText}" Margin="0,14,0,5"/>
-                    <ComboBox x:Name="FpsCombo" SelectedIndex="3" Height="34" Background="#242A33" Foreground="#F4F5F7" BorderBrush="#363E4B" Padding="7">
-                        <ComboBoxItem Content="30 FPS"/><ComboBoxItem Content="60 FPS"/><ComboBoxItem Content="90 FPS"/><ComboBoxItem Content="120 FPS"/>
+                    <ComboBox x:Name="FpsCombo" SelectedIndex="2" Height="34" Background="#242A33" Foreground="#F4F5F7" BorderBrush="#363E4B" Padding="7">
+                        <ComboBoxItem Content="30 FPS"/><ComboBoxItem Content="60 FPS"/><ComboBoxItem Content="90 FPS"/>
                     </ComboBox>
                     <TextBlock Text="Formato" FontSize="11" Foreground="{StaticResource MutedText}" Margin="0,14,0,5"/>
                     <ComboBox x:Name="FormatCombo" SelectedIndex="0" Height="34" Background="#242A33" Foreground="#F4F5F7" BorderBrush="#363E4B" Padding="7">
