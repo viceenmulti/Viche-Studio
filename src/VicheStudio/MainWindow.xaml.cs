@@ -402,6 +402,7 @@ public partial class MainWindow : Window
         var recordingSucceeded = process is not null && process.ExitCode == 0;
         process?.Dispose();
 
+        var preserveVideoOnly = false;
         try
         {
             if (_audioCapture is not null)
@@ -431,11 +432,14 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            EngineStatusText.Text = "Video guardado, pero no se pudo incorporar el audio: " + ex.Message;
+            preserveVideoOnly = _videoOnlyPath is not null && File.Exists(_videoOnlyPath);
+            EngineStatusText.Text = preserveVideoOnly
+                ? "No se pudo mezclar el audio. Se conservó el video sin audio en: " + _videoOnlyPath + " — " + ex.Message
+                : "No se pudo incorporar el audio: " + ex.Message;
         }
         finally
         {
-            if (_videoOnlyPath is not null && _videoOnlyPath != _outputPath && File.Exists(_videoOnlyPath))
+            if (!preserveVideoOnly && _videoOnlyPath is not null && _videoOnlyPath != _outputPath && File.Exists(_videoOnlyPath))
                 File.Delete(_videoOnlyPath);
             if (_audioTempDirectory is not null && Directory.Exists(_audioTempDirectory))
                 Directory.Delete(_audioTempDirectory, true);
