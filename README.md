@@ -2,7 +2,6 @@
 
 Grabador de pantalla para Windows, ligero y configurable, centrado en la grabación local y la codificación por hardware. La versión actual ofrece opciones de hasta **90 FPS**.
 
-Viche Studio es un proyecto independiente con una interfaz simplificada inspirada en los flujos de trabajo de OBS Studio. No está afiliado a OBS Project.
 
 ## Objetivo
 
