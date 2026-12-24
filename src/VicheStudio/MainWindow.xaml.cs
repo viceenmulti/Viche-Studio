@@ -491,7 +491,6 @@ public partial class MainWindow : Window
         if (process.ExitCode != 0)
             throw new InvalidOperationException(string.IsNullOrWhiteSpace(error) ? "FFmpeg no pudo mezclar las pistas." : error.Trim());
     }
-    }
 
     private sealed record AudioDeviceItem(string Id, string Name)
     {
