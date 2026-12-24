@@ -323,8 +323,7 @@ public partial class MainWindow : Window
                 await _audioCapture.DisposeAsync();
                 _audioCapture = null;
             }
-            MessageBox.Show("No se pudo iniciar la grabación:
-" + ex.Message, "Viche Studio",
+            MessageBox.Show("No se pudo iniciar la grabación:\n" + ex.Message, "Viche Studio",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
         await Task.CompletedTask;
@@ -408,8 +407,15 @@ public partial class MainWindow : Window
         _recordingProcess = null;
         _isPaused = false;
         RecordButton.IsEnabled = true;
+        RecordButton.Content = "●  Iniciar grabación";
+        RecordButton.Background = (System.Windows.Media.Brush)FindResource("AccentBrush");
+        RecordButton.BorderBrush = RecordButton.Background;
         PauseButton.IsEnabled = false;
         PauseButton.Content = "Ⅱ  Pausar";
+        SystemAudioLevel.Value = 0;
+        MicrophoneLevel.Value = 0;
+        SystemAudioLevelText.Text = "—";
+        MicrophoneLevelText.Text = "—";
         StatusText.Text = "Grabación finalizada";
         PreviewStatusText.Text = "CAPTURA EN VIVO";
         var recordingSucceeded = process is not null && process.ExitCode == 0;
