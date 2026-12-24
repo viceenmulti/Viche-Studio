@@ -17,26 +17,32 @@
 
   <ItemGroup>
     <PackageReference Include="NAudio" Version="2.2.1" />
-    <Content Include="$(FfmpegDirectory)\**\*">
-      <Link>ffmpeg\%(RecursiveDir)%(Filename)%(Extension)</Link>
-      <TargetPath>ffmpeg\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-    </Content>
   </ItemGroup>
 
   <Target Name="EnsureBundledFfmpeg" BeforeTargets="PrepareForBuild"
           Condition="!Exists('$(FfmpegDirectory)\ffmpeg.exe')">
     <Message Importance="high" Text="Viche Studio: preparando FFmpeg integrado..." />
     <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\tools\Download-Ffmpeg.ps1&quot; -Destination &quot;$(FfmpegDirectory)&quot;" />
+  </Target>
+
+  <Target Name="CopyBundledFfmpegToOutput" AfterTargets="Build">
     <ItemGroup>
-      <Content Include="$(FfmpegDirectory)\**\*">
-        <Link>ffmpeg\%(RecursiveDir)%(Filename)%(Extension)</Link>
-      <TargetPath>ffmpeg\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
-        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      </Content>
+      <_FfmpegFiles Include="$(FfmpegDirectory)\**\*" />
     </ItemGroup>
+    <MakeDir Directories="$(OutDir)ffmpeg" />
+    <Copy SourceFiles="@(_FfmpegFiles)"
+          DestinationFiles="@(_FfmpegFiles->'$(OutDir)ffmpeg\%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="CopyBundledFfmpegToPublish" AfterTargets="Publish">
+    <ItemGroup>
+      <_FfmpegPublishFiles Include="$(FfmpegDirectory)\**\*" />
+    </ItemGroup>
+    <MakeDir Directories="$(PublishDir)ffmpeg" />
+    <Copy SourceFiles="@(_FfmpegPublishFiles)"
+          DestinationFiles="@(_FfmpegPublishFiles->'$(PublishDir)ffmpeg\%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
   </Target>
 
 </Project>
