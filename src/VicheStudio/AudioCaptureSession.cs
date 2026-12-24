@@ -22,6 +22,7 @@ internal sealed class AudioCaptureSession : IAsyncDisposable
     public string? SystemTrackPath { get; }
     public string? MicrophoneTrackPath { get; }
     public bool HasTracks => SystemTrackPath is not null || MicrophoneTrackPath is not null;
+    public string? CaptureError { get; private set; }
 
     public AudioCaptureSession(string directory, string fileStem, string? systemDeviceId, string? microphoneDeviceId)
     {
@@ -36,8 +37,9 @@ internal sealed class AudioCaptureSession : IAsyncDisposable
             _systemCapture.DataAvailable += (_, e) => _systemWriter.Write(e.Buffer, 0, e.BytesRecorded);
             _systemCapture.RecordingStopped += (_, e) =>
             {
+                if (e.Exception is not null)
+                    CaptureError ??= "Audio del sistema: " + e.Exception.Message;
                 _systemStopped.TrySetResult();
-                if (e.Exception is not null) throw e.Exception;
             };
         }
 
@@ -50,8 +52,9 @@ internal sealed class AudioCaptureSession : IAsyncDisposable
             _microphoneCapture.DataAvailable += (_, e) => _microphoneWriter.Write(e.Buffer, 0, e.BytesRecorded);
             _microphoneCapture.RecordingStopped += (_, e) =>
             {
+                if (e.Exception is not null)
+                    CaptureError ??= "Micrófono: " + e.Exception.Message;
                 _microphoneStopped.TrySetResult();
-                if (e.Exception is not null) throw e.Exception;
             };
         }
     }
